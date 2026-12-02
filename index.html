@@ -160,9 +160,12 @@ const G='linear-gradient(135deg,#f59e0b,#db2777)';
 const $=q=>document.querySelector(q),enc=encodeURIComponent;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const D=[...I].sort(()=>Math.random()-.5),PC={};
-let U=[],S={A:{},H:{}},who='',view='a',fc='',shown=null,P=0,last='',busy=0,err='';
+let U=[],S={A:{},H:{}},who='',view='a',fc='',shown=null,P=0,last='',busy=0,err='',from='',jumped=false;
 const st=()=>last=='offline'?`⚠️ Geen verbinding met de databank (${err||'?'}), gegevens staan lokaal · v3`:`☁️ Gesynchroniseerd (laatst: ${last||'…'}) · v3`;
 const dk=()=>[...D,...U],all=()=>[...I,...U];
+const fu=()=>{const d=dk(),m=S[who]||{},i=d.findIndex(x=>!(x.n in m));return i<0?0:i};
+function openItem(n){const i=dk().findIndex(x=>x.n==n);if(i<0)return;P=i;from='z';view='a';render()}
+function back(){from='';view='z';render()}
 try{const s=JSON.parse(localStorage.getItem('kj3')||'null');if(s){S=s.S||S;U=s.U||[]}who=localStorage.getItem('kjw')||''}catch(e){}
 function lsave(){try{localStorage.setItem('kj3',JSON.stringify({S,U}))}catch(e){}}
 let ki=0,bad='';
@@ -172,15 +175,15 @@ const idea=x=>({n:'u'+x.id,c:x.city||'Anders',t:'A',e:'💡',nm:x.name,d:x.note|
 async function pull(){if(!DBON||busy)return;try{const[sc,id]=await Promise.all([api('scores?select=who,item,score&limit=5000'),api('ideas?select=*&order=id&limit=1000')]);
  const R={A:{},H:{}};sc.forEach(r=>{if(R[r.who])R[r.who][r.item]=r.score});
  const mine=S[who]||{};S={A:R.A,H:R.H};if(who)for(const k in mine)if(!(k in R[who])){S[who][k]=mine[k];push(who,k,mine[k])}
- U=id.map(idea);lsave();last=new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'})}catch(e){last='offline';err=e.message}if(view!='i')render()}
+ U=id.map(idea);if(!jumped){jumped=true;from='';P=fu()}lsave();last=new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'})}catch(e){last='offline';err=e.message}if(view!='i')render()}
 async function addIdea(){const nm=$('#in').value.trim();if(!nm||!who){alert('Vul een naam in en kies bovenaan wie je bent.');return}
  const o={name:nm,city:$('#ic').value,note:$('#id').value.trim(),link:$('#il').value.trim(),who};
  if(DBON){try{await api('ideas',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(o)});await pull()}catch(e){alert('Opslaan mislukt, probeer opnieuw.');return}}
  else{U.push(idea({...o,id:Date.now()}));lsave()}
  P=dk().length-1;view='a';render()}
-function go(v){view=v;render()}
-function setWho(w){who=w;try{localStorage.setItem('kjw',w)}catch(e){}render()}
-function rate(s){const it=dk()[P];if(!it||!who)return;S[who][it.n]=s;lsave();if(DBON)push(who,it.n,s);step(1,true)}
+function go(v){if(v=='a'&&view!='a'){from='';P=fu()}view=v;render()}
+function setWho(w){who=w;try{localStorage.setItem('kjw',w)}catch(e){}from='';P=fu();render()}
+function rate(s){const it=dk()[P];if(!it||!who)return;S[who][it.n]=s;lsave();if(DBON)push(who,it.n,s);if(from=='z')render();else step(1,true)}
 function step(dir,skip){const d=dk(),n=d.length;for(let k=1;k<=n;k++){const c=(((P+dir*k)%n)+n)%n;if(!skip||!(d[c].n in S[who])){P=c;break}}render()}
 async function photo(it){const t=it.w;if(!t)return;try{let j=PC[t];if(!j){const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+enc(t));if(!r.ok)return;j=PC[t]=await r.json()}
  const s=j.thumbnail&&j.thumbnail.source,el=$('#ph');if(!s||!el||shown!==it)return;
@@ -189,7 +192,7 @@ function cardH(it){const k=enc(it.nm+' '+(it.c=='Anders'?'':it.c)),lk=it.link&&/
  const tag=it.u?`💡 Eigen idee · 📍 ${esc(it.c)}`:`📍 ${esc(it.c)} · ${it.r?`★ ${it.r} Google <small>(${(+it.k).toLocaleString('nl-BE')} reviews, 23 nov 2026)</small>`:'<small>Geen Google-score</small>'}`;
  return `<div class="card"><div class="ph" id="ph" style="background:${G}">${it.e}</div><div class="b"><div class="tag">${tag}</div><h2>${esc(it.nm)}</h2>${it.d?`<p>${esc(it.d)}</p>`:''}<p class="s">${it.u?esc(it.s):`<b>Bezoekers zeggen:</b> ${esc(it.s)}`}</p>${it.v?`<p class="s v">🚇 <b>Hoe er te komen:</b> ${esc(it.v)} <small>(indicatief)</small></p>`:''}<div class="lk"><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${k}&travelmode=transit">🚇 Route met OV</a><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${k}">📷 Foto’s</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${k}">📍 Maps</a>${lk}</div></div></div>`}
 function deck(){const d=dk();if(P>=d.length)P=0;const it=d[P],m=S[who],done=d.filter(i=>i.n in m).length,cur=m[it.n];shown=it;
- return `<div class="pg"><i style="width:${done/d.length*100}%"></i></div><p class="m">${done} / ${d.length} beoordeeld · kaart ${P+1}${DBON?` · ${st()}`:''}</p>${done==d.length?'<p class="m">🎉 Alles beoordeeld. Je kunt nog bladeren en scores aanpassen.</p>':''}`+cardH(it)+`<div class="btns">${E.map((e,s)=>`<button class="${cur===s?'on':''}" onclick="rate(${s})"><b>${e}</b>${L[s]}</button>`).join('')}</div><div class="btns" style="grid-template-columns:1fr 1fr"><button onclick="step(-1,false)">← Vorige</button><button onclick="step(1,false)">Volgende →</button></div>`}
+ return `${from=='z'?'<p><button class="dl" onclick="back()">← Terug naar resultaten</button></p>':''}<div class="pg"><i style="width:${done/d.length*100}%"></i></div><p class="m">${done} / ${d.length} beoordeeld · kaart ${P+1}${DBON?` · ${st()}`:''}</p>${done==d.length?'<p class="m">🎉 Alles beoordeeld. Je kunt nog bladeren en scores aanpassen.</p>':''}`+cardH(it)+`<div class="btns">${E.map((e,s)=>`<button class="${cur===s?'on':''}" onclick="rate(${s})"><b>${e}</b>${L[s]}</button>`).join('')}</div><div class="btns" style="grid-template-columns:1fr 1fr"><button onclick="step(-1,false)">← Vorige</button><button onclick="step(1,false)">Volgende →</button></div>`}
 function form(){const cs=[...new Set(I.map(i=>i.c)),'Anders'];return `<p class="m">Heb je zelf een idee? Voeg het toe, dan verschijnt het in het deck en kunnen jullie het beoordelen.</p><p><input id="in" placeholder="Naam van de plek" style="width:95%"></p><p><select id="ic">${cs.map(c=>`<option>${c}</option>`).join('')}</select></p><p><input id="id" placeholder="Korte beschrijving (optioneel)" style="width:95%"></p><p><input id="il" placeholder="Link (optioneel)" style="width:95%"></p><button class="dl" onclick="addIdea()">Toevoegen</button>`}
 function rows(){return all().filter(i=>(i.n in S.A||i.n in S.H)&&(!fc||i.c==fc)).map(i=>({i,a:S.A[i.n],h:S.H[i.n],tot:(S.A[i.n]??0)+(S.H[i.n]??0)})).sort((x,y)=>y.tot-x.tot||(+y.i.r||0)-(+x.i.r||0))}
 function setF(){fc=$('#fc').value;render()}
@@ -198,15 +201,15 @@ function cp(){const u=link();$('#lk').value=u;try{navigator.clipboard.writeText(
 function imp(){try{const m=/^#d=(.+)$/.exec(location.hash);if(!m)return;const x=JSON.parse(decodeURIComponent(m[1]));for(const w of['A','H'])Object.assign(S[w],(x.S||{})[w]||{});(x.U||[]).forEach(u=>{if(!U.some(y=>y.n==u.n))U.push(u)});lsave();history.replaceState(null,'',location.pathname)}catch(e){}}
 function res(){const cs=[...new Set(all().map(i=>i.c))],r=rows();
  const sel=`<select id="fc" onchange="setF()"><option value="">Alle steden</option>${cs.map(c=>`<option ${c==fc?'selected':''}>${esc(c)}</option>`).join('')}</select><button class="dl" onclick="dl()">⬇ CSV</button>`;
- const b=r.map(({i,a,h,tot})=>`<tr><td>${i.e} <b>${esc(i.nm)}</b><br><small>${esc(i.c)} · ${i.r?'★'+i.r:i.u?'idee':'–'}</small></td><td>${a==null?'–':E[a]}</td><td>${h==null?'–':E[h]}</td><td><b>${tot}</b></td></tr>`).join('');
+ const b=r.map(({i,a,h,tot})=>`<tr style="cursor:pointer" onclick="openItem('${i.n}')"><td>${i.e} <b>${esc(i.nm)}</b><br><small>${esc(i.c)} · ${i.r?'★'+i.r:i.u?'idee':'–'}</small></td><td>${a==null?'–':E[a]}</td><td>${h==null?'–':E[h]}</td><td><b>${tot}</b></td></tr>`).join('');
  const sync=DBON?`<p class="m">${st()} <button class="dl" onclick="pull()">Nu verversen</button></p>`:`<p class="m"><b>Delen tussen browsers:</b> klik op de knop, open de link in de andere browser en alles wordt samengevoegd. <button class="dl" onclick="cp()">Kopieer link</button></p><p><input id="lk" readonly placeholder="Hier verschijnt de link" style="width:95%"></p>`;
- return sync+sel+`<div class="tw"><table><tr><th>Item</th><th>${N.A}</th><th>${N.H}</th><th>Totaal</th></tr>${b||'<tr><td colspan="4">Nog niets beoordeeld.</td></tr>'}</table></div>`}
+ return sync+sel+'<p class="m">Tik op een rij om de kaart te openen.</p>'+`<div class="tw"><table><tr><th>Item</th><th>${N.A}</th><th>${N.H}</th><th>Totaal</th></tr>${b||'<tr><td colspan="4">Nog niets beoordeeld.</td></tr>'}</table></div>`}
 function dl(){const csv=['stad,naam,google,annelies,henri,totaal',...rows().map(({i,a,h,tot})=>[i.c,'"'+i.nm+'"',i.r,a==null?'':L[a],h==null?'':L[h],tot].join(','))].join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='korea-japan-scores.csv';a.click()}
 function render(){['a','z','i'].forEach(v=>$('#t'+v).className=view==v?'on':'');['A','H'].forEach(w=>$('#w'+w).className=who==w?'on':'');
  $('#app').innerHTML=view=='z'?res():view=='i'?form():!who?'<p class="m">Kies bovenaan wie je bent (Annelies of Henri) om te beginnen.</p>':deck();
  if(view=='a'&&who&&shown)photo(shown)}
 document.addEventListener('keydown',e=>{if(view!='a'||!who||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key>='1'&&e.key<='4')rate(+e.key-1);if(e.key=='ArrowRight')step(1,false);if(e.key=='ArrowLeft')step(-1,false)});
-imp();render();
+imp();P=fu();render();
 if(DBON){pull();setInterval(()=>{if(!document.hidden)pull()},15000)}
 </script></body></html>
