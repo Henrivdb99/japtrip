@@ -161,7 +161,7 @@ const $=q=>document.querySelector(q),enc=encodeURIComponent;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const D=[...I].sort(()=>Math.random()-.5),PC={};
 let U=[],S={A:{},H:{}},who='',view='a',fc='',shown=null,P=0,last='',busy=0,err='',from='',jumped=false;
-const st=()=>last=='offline'?`⚠️ Geen verbinding met de databank (${err||'?'}), gegevens staan lokaal · v3`:`☁️ Gesynchroniseerd (laatst: ${last||'…'}) · v3`;
+const st=()=>last=='offline'?`⚠️ Geen verbinding met de databank (${/fetch/i.test(err)?'onbereikbaar: mogelijk gepauzeerd project of geen internet':err||'?'}), gegevens staan lokaal · v4`:`☁️ Gesynchroniseerd (laatst: ${last||'…'}) · v4`;
 const dk=()=>[...D,...U],all=()=>[...I,...U];
 const fu=()=>{const d=dk(),m=S[who]||{},i=d.findIndex(x=>!(x.n in m));return i<0?0:i};
 function openItem(n){const i=dk().findIndex(x=>x.n==n);if(i<0)return;P=i;from='z';view='a';render()}
