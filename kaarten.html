@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Korea &amp; Japan – kaarten</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#faf7f2;color:#1d1b19}
+main{max-width:900px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:20px;margin:6px 0 10px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+nav button{font:inherit;border:1px solid #e5dfd6;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
+nav .on{background:#c2410c;color:#fff;border-color:#c2410c}
+#map{height:58vh;min-height:340px;border-radius:14px;border:1px solid #e5dfd6}
+.pin{width:26px;height:26px;border-radius:50%;border:2px solid #fff;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pin.r{opacity:.5;border-style:dashed}
+.lg span{display:inline-block;margin:4px 12px 4px 0;font-size:14px}
+.lg i{display:inline-block;width:26px;height:0;border-top:4px solid;vertical-align:middle;margin-right:6px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{padding:7px 6px;border-bottom:1px solid #e5dfd6;text-align:left;vertical-align:top}
+.day{margin:10px 0 2px;font-weight:700}
+.day b{display:inline-block;min-width:26px;text-align:center;border-radius:50%;color:#fff;margin-right:6px}
+ul{margin:2px 0 6px 18px;padding:0}a{color:#c2410c}
+.m{color:#6b655e;font-size:13px}
+</style></head><body><main>
+<h1>🗾 Korea &amp; Japan – kaarten</h1>
+<nav id="nav"></nav><div id="map"></div><div id="info"></div>
+<p class="m">Kaartgegevens © OpenStreetMap-bijdragers. Pinnen tonen de dag; doorzichtig = reserve-item. Posities zijn bij benadering.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const COL=['#e11d48','#f97316','#ca8a04','#16a34a','#0ea5e9','#6366f1','#a855f7','#db2777','#0d9488','#78716c'];
+// [dag, naam, lat, lon, reserve?]
+const C={
+seoul:{n:'Seoul',z:12,c:[37.5600,126.9900],p:[
+[1,'Cheonggyecheon-beek',37.5690,126.9784],[1,'Ikseon-dong hanok-steegjes',37.5746,126.9918],
+[2,'Gyeongbokgung-paleis',37.5796,126.9770],[2,'Gwangjang Market',37.5701,126.9996],[2,'Namdaemun Market',37.5593,126.9777],[2,'Namsan-kabelbaan',37.5586,126.9830],[2,'N Seoul Tower',37.5512,126.9882],
+[3,'Starfield Library (COEX)',37.5110,127.0590],[3,'Lotte World Tower – Seoul Sky',37.5126,127.1025],[3,'Banpo Hangang Park (picknick)',37.5115,126.9966]]},
+osaka:{n:'Osaka & Kobe',z:11,c:[34.6900,135.4000],p:[
+[4,'Dotonbori',34.6687,135.5013],[4,'Shinsekai & Tsutenkaku',34.6525,135.5063],
+[5,'Osaka Castle',34.6873,135.5262],[5,'Kuromon Ichiba Market',34.6624,135.5063],[5,'Sumiyoshi Taisha',34.6128,135.4934],[5,'Umeda Sky Building',34.7055,135.4906],
+[6,'Osaka Aquarium Kaiyukan',34.6545,135.4290],[6,'Universal Studios Japan (optie)',34.6654,135.4323,1],
+[7,'Nunobiki Herb Garden (Shin-Kobe)',34.7064,135.1963]]},
+kyoto:{n:'Kyoto',z:12,c:[35.0050,135.7600],p:[
+[7,'Nishiki Market',35.0050,135.7649],[7,'Gion – Hanamikoji',35.0037,135.7746],
+[8,'Fushimi Inari-taisha',34.9671,135.7727],[8,'Fushimi-sakewijk (Gekkeikan)',34.9300,135.7603],[8,'Ginkaku-ji & Filosofenpad',35.0270,135.7983],[8,'Nanzen-ji',35.0113,135.7942,1],[8,'Tofuku-ji',34.9769,135.7738,1],
+[9,'Arashiyama bamboebos',35.0170,135.6713,1],[9,'Kinkaku-ji',35.0394,135.7292,1],[9,'Kiyomizu-dera',34.9949,135.7850,1],[10,'Uji – Byodo-in (optie)',34.8893,135.8076,1]]},
+hakone:{n:'Hakone',z:11,c:[35.2300,139.0600],p:[
+[10,'Odawara Station',35.2563,139.1550],[10,'Hakone-Yumoto',35.2326,139.1069],[10,'Gora',35.2494,139.0524],[10,'Sounzan',35.2457,139.0245],[10,'Owakudani (ropeway)',35.2431,139.0201],[10,'Togendai (Ashi-meer)',35.2336,138.9981],
+[11,'Heiwa-no-Torii (Hakone-schrijn)',35.2043,139.0253]]},
+tokio:{n:'Tokio',z:11,c:[35.6800,139.7400],p:[
+[12,'Tokyo Metropolitan Government Building',35.6896,139.6917],[12,'Kabukicho & 3D-kat',35.6910,139.7022],[12,'Godzilla-hoofd',35.6957,139.7019],[12,'Golden Gai',35.6940,139.7040],[12,'Omoide Yokocho',35.6930,139.6993],
+[13,'Gotokuji',35.6486,139.6469],[13,'Takeshita Street',35.6702,139.7026],[13,'Yoyogi Park',35.6717,139.6949],[13,'Shibuya Sky',35.6585,139.7022],[13,'Shibuya Crossing & Hachiko',35.6595,139.7005],
+[14,'Tsukiji Outer Market',35.6655,139.7707],[14,'teamLab Planets',35.6491,139.7897],[14,'Uniqlo Ginza',35.6719,139.7646],[14,'Zojo-ji',35.6575,139.7487],[14,'Tokyo Tower',35.6586,139.7454],
+[16,'Senso-ji (Asakusa)',35.7148,139.7967],[16,'Akihabara',35.6984,139.7731],[16,'Ameyoko Market (Ueno)',35.7105,139.7746],[16,'Tokyo Skytree',35.7101,139.8107]]},
+kamakura:{n:'Kamakura (dag 15)',z:13,c:[35.3150,139.5350],p:[
+[15,'Kotoku-in – Grote Boeddha',35.3168,139.5360],[15,'Hase-dera (reserve)',35.3127,139.5334,1],[15,'Kamakura Station',35.3190,139.5500]]}
+};
+const N={seoul:[37.5665,126.9780],osaka:[34.6937,135.5023],shinkobe:[34.7020,135.1953],kyoto:[35.0116,135.7681],odawara:[35.2563,139.1550],hakone:[35.2326,139.1069],tokio:[35.6896,139.7006],kamakura:[35.3168,139.5360]};
+const LEG=[
+['Vlucht Seoul → Osaka (ICN → KIX), dan Nankai naar Namba','Dag 4','ca. 2 u + 45 min','#a855f7','8 8',[N.seoul,N.osaka]],
+['Trein Osaka → Shin-Kobe (voor Nunobiki)','Dag 7','ca. 30 min','#f97316','',[N.osaka,N.shinkobe]],
+['Shinkansen Shin-Kobe → Kyoto','Dag 7','ca. 35 min','#dc2626','',[N.shinkobe,N.kyoto]],
+['Shinkansen Kyoto → Odawara, dan Hakone Tozan','Dag 10','ca. 2 u 15-2 u 45 + 15 min','#dc2626','',[N.kyoto,N.odawara,N.hakone]],
+['Romancecar Hakone-Yumoto → Shinjuku','Dag 12','ca. 85 min','#2563eb','',[N.hakone,N.tokio]],
+['Dagtrip Tokio → Kamakura (JR)','Dag 15','ca. 1 u','#78716c','3 6',[N.tokio,N.kamakura]]];
+let map;const nav=document.getElementById('nav'),info=document.getElementById('info');
+function fresh(c,z){if(map)map.remove();map=L.map('map').setView(c,z);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map)}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function overview(){fresh([37,133],5);
+ LEG.forEach(l=>{const p=L.polyline(l[5],{color:l[3],weight:5,dashArray:l[4]||null,opacity:.85}).addTo(map);p.bindTooltip(`${l[0]} (${l[2]})`,{sticky:true})});
+ const lab={seoul:'Seoul · D1-3',osaka:'Osaka · D4-7',kyoto:'Kyoto · D7-10',hakone:'Hakone · D10-12',tokio:'Tokio · D12-17',kamakura:'Kamakura (dagtrip)'};
+ Object.keys(lab).forEach(k=>L.circleMarker(N[k],{radius:8,color:'#fff',weight:2,fillColor:'#1d1b19',fillOpacity:1}).addTo(map).bindTooltip(lab[k],{permanent:true,direction:'top',offset:[0,-6]}));
+ info.innerHTML='<div class="lg">'+LEG.map(l=>`<span><i style="border-color:${l[3]};${l[4]?'border-top-style:dashed':''}"></i>${l[0].split(' ')[0]}</span>`).filter((v,i,a)=>a.indexOf(v)==i).join('')+'</div><table><tr><th>Traject</th><th>Dag</th><th>Duur</th></tr>'+LEG.map(l=>`<tr><td>${esc(l[0])}</td><td>${l[1]}</td><td>${l[2]}</td></tr>`).join('')+'</table><p class="m">Terugvlucht uit Tokio op dag 17 (Narita Express ca. 1 u of Haneda ca. 30 min).</p>'}
+function city(k){const c=C[k];fresh(c.c,c.z);const days={};
+ c.p.forEach(([d,n,la,lo,r])=>{const col=COL[d%COL.length];
+  L.marker([la,lo],{icon:L.divIcon({className:'',html:`<div class="pin${r?' r':''}" style="background:${col}">${d}</div>`,iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map).bindPopup(`<b>${esc(n)}</b><br>Dag ${d}${r?' (reserve)':''}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=transit">🚇 Route met OV</a>`);
+  (days[d]=days[d]||[]).push([n,la,lo,r])});
+ info.innerHTML=Object.keys(days).map(d=>`<div class="day"><b style="background:${COL[d%COL.length]}">${d}</b>Dag ${d}</div><ul>${days[d].map(([n,la,lo,r])=>`<li><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=transit">${esc(n)}</a>${r?' <span class="m">(reserve)</span>':''}</li>`).join('')}</ul>`).join('')}
+function show(k){[...nav.children].forEach(b=>b.className=b.dataset.k==k?'on':'');k=='ov'?overview():city(k)}
+[['ov','Overzicht'],...Object.keys(C).map(k=>[k,C[k].n])].forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>show(k);nav.appendChild(b)});
+show('ov');
+</script></body></html>
